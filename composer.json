@@ -1,0 +1,57 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "simplysmart/deploy",
+    "type": "library",
+    "description": "Deploy: szkielet paczki — zakres i rola do ustalenia.",
+    "keywords": [
+        "simplysmart",
+        "deploy"
+    ],
+    "homepage": "https://github.com/marcinulezalka/simplysmart-deploy",
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "Marcin Ulezalka",
+            "email": "marcin.ulezalka@simplysmart.pl",
+            "role": "Founder"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/marcinulezalka/simplysmart-deploy/issues",
+        "source": "https://github.com/marcinulezalka/simplysmart-deploy"
+    },
+    "require": {
+        "php": "^8.4"
+    },
+    "require-dev": {
+        "laravel/pint": "^1.27",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^12.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Simplysmart\\Deploy\\": "src/app/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Simplysmart\\Deploy\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "lint": "pint --test",
+        "format": "pint",
+        "analyse": "phpstan analyse --memory-limit=512M",
+        "test": "phpunit",
+        "check": [
+            "@lint",
+            "@analyse",
+            "@test"
+        ]
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
