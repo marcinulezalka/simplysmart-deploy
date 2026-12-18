@@ -2,10 +2,12 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "simplysmart/deploy",
     "type": "library",
-    "description": "Deploy: szkielet paczki — zakres i rola do ustalenia.",
+    "description": "Deploy: wydania i wdrożenia środowiska simplysmart (release, deploy, paczki prywatne, bramki paczek) — bez zależności od Laravela ani od innych paczek simplysmart.",
     "keywords": [
         "simplysmart",
-        "deploy"
+        "deploy",
+        "release",
+        "dev"
     ],
     "homepage": "https://github.com/marcinulezalka/simplysmart-deploy",
     "license": "proprietary",
@@ -23,6 +25,12 @@
     "require": {
         "php": "^8.4"
     },
+    "bin": [
+        "bin/deploy",
+        "bin/composer-private",
+        "bin/package-check",
+        "bin/version-release"
+    ],
     "require-dev": {
         "laravel/pint": "^1.27",
         "phpstan/phpstan": "^2.1",

@@ -3,3 +3,8 @@ parameters:
     paths:
         - src/app
         - tests
+        - bin/autoload.php
+        - bin/composer-private
+        - bin/deploy
+        - bin/package-check
+        - bin/version-release
