@@ -106,8 +106,10 @@ final readonly class PrivatePackages
     }
 
     /**
-     * Zapisuje composer.private.json, a przy pierwszym uruchomieniu kopiuje composer.lock jako
-     * composer.private.lock (wersje paczek publicznych zostają te same).
+     * Zapisuje composer.private.json i odświeża composer.private.lock świeżą kopią composer.lock — tak wersje
+     * paczek publicznych w composer.private.lock zawsze odpowiadają aktualnemu composer.lock, nawet po
+     * `composer update` wykonanym między kolejnymi uruchomieniami (inaczej composer-private cofałby zainstalowane
+     * wersje do stanu z pierwszego uruchomienia). Composer dopisuje do tej kopii tylko paczki prywatne.
      *
      * @param  array<string, string>  $packages
      *
@@ -117,8 +119,7 @@ final readonly class PrivatePackages
     {
         $this->write(self::MANIFEST, $this->manifest($packages));
 
-        if (! is_file($this->path(self::LOCK)) && is_file($this->path(self::PUBLIC_LOCK))
-            && ! copy($this->path(self::PUBLIC_LOCK), $this->path(self::LOCK))) {
+        if (is_file($this->path(self::PUBLIC_LOCK)) && ! copy($this->path(self::PUBLIC_LOCK), $this->path(self::LOCK))) {
             throw new PrivatePackagesException('Nie udało się utworzyć ' . self::LOCK . '.');
         }
     }

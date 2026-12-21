@@ -4,6 +4,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersje: [SemVe
 
 ## [Unreleased]
 
+### Fixed
+
+- `PrivatePackages::prepare()`: `composer.private.lock` dostaje teraz świeżą kopię `composer.lock` przy każdym
+  uruchomieniu `composer private:install`, nie tylko przy pierwszym — inaczej po zwykłym `composer update`
+  (podbijającym wersje w `composer.lock`) kolejne `private:install` cofało zainstalowane w `vendor/` wersje paczek
+  publicznych do stanu sprzed tego `update`, mimo że `composer.lock` już pokazywał nowe wersje.
+
 ### Added
 
 - Pierwsza wersja: mechanizm release/deploy wydzielony z `simplysmart/polygon` — wydania SemVer

@@ -17,7 +17,8 @@ i `composer.lock`, ani w dokumentacji. Projekt trzyma ją poza gitem:
 
 1. `private-packages.json` (git-ignorowany): `{"require": {"<vendor>/<paczka>": "@dev"}}`.
 2. `composer private:install` (`vendor/bin/composer-private`) scala listę z `composer.json` w `composer.private.json`
-   (git-ignorowany; przy pierwszym uruchomieniu kopiuje `composer.lock` jako `composer.private.lock`) i uruchamia
+   (git-ignorowany; `composer.private.lock` dostaje przy każdym uruchomieniu świeżą kopię `composer.lock`, żeby wersje
+   paczek publicznych nie zostały przy stanie sprzed ostatniego `composer update`) i uruchamia
    `COMPOSER=composer.private.json composer update <paczki prywatne>`.
 3. Paczka trafia do `vendor/` obok publicznych z ogólnego repozytorium path projektu (np. `../packages/*/*`), więc
    jej nazwy nie ma w żadnym pliku repozytorium.

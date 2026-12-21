@@ -90,14 +90,14 @@ final class PrivatePackagesCommandTest extends TestCase
         $this->assertSame($this->root, $run['directory']);
     }
 
-    public function test_an_existing_private_lock_is_kept(): void
+    public function test_an_existing_private_lock_is_refreshed_from_the_public_lock(): void
     {
         $this->writeList('{"require": {"acme/secret": "@dev"}}');
         file_put_contents("{$this->root}/composer.private.lock", '{"private": true}');
 
         $this->runCommand([]);
 
-        $this->assertSame('{"private": true}', file_get_contents("{$this->root}/composer.private.lock"));
+        $this->assertFileEquals("{$this->root}/composer.lock", "{$this->root}/composer.private.lock");
     }
 
     public function test_dry_run_writes_nothing_and_does_not_run_composer(): void
