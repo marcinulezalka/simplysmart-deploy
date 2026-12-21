@@ -114,7 +114,7 @@ final readonly class DeployCommand
         $installSource = $project->installSource();
         $installTarget = $installSource === null ? null : $project->installTarget();
         $artisan = self::artisan($project, $options->root);
-        $preproduction = $this->preproduction($project, $files, $manifest, $installSource, $options->fresh, $artisan, $output);
+        $preproduction = $this->preproduction($project, $private->root(), $files, $manifest, $installSource, $options->fresh, $artisan, $output);
 
         if ($preproduction !== ExitCode::SUCCESS) {
             return $preproduction;
@@ -164,7 +164,11 @@ final readonly class DeployCommand
 
     /**
      * Przed-produkcja: manifest wdrożeniowy do jej katalogu (stary jest usuwany) i remote.sh w nim (`.env` bez zmian).
+     * Gdy przed-produkcja to ten sam katalog, z którego wdrożenie zostało uruchomione (`$root`), manifest już tam
+     * leży (`build()` zapisał go w katalogu projektu) — kopiowanie i wcześniejsze czyszczenie zostają pominięte,
+     * żeby nie skasować plików, które za chwilę miały zostać do nich skopiowane.
      *
+     * @param  string  $root  Katalog projektu, z którego zbudowano manifest wdrożeniowy.
      * @param  list<string>  $files  Pliki manifestu wdrożeniowego; pusta lista — paczki z `composer.lock`.
      * @param  string|null  $manifest  Nazwa manifestu dla remote.sh.
      * @param  string|null  $installSource  Plik instalacji projektu; null — bez pliku.
@@ -175,7 +179,7 @@ final readonly class DeployCommand
      * @throws ProcessException Gdy basha nie da się uruchomić.
      * @throws PrivatePackagesException Gdy starego manifestu nie da się usunąć.
      */
-    private function preproduction(ProjectConfig $project, array $files, ?string $manifest, ?string $installSource, bool $fresh, array $artisan, Output $output): int
+    private function preproduction(ProjectConfig $project, string $root, array $files, ?string $manifest, ?string $installSource, bool $fresh, array $artisan, Output $output): int
     {
         $directory = $project->preproductionPath;
 
@@ -183,11 +187,13 @@ final readonly class DeployCommand
             throw new DeployException("Przed-produkcja {$directory} nie jest projektem (brak artisan albo .git) — popraw " . ProjectConfig::PREPRODUCTION_PATH . '.');
         }
 
-        (new PrivatePackages($directory))->removeDeploy();
+        if (realpath($directory) !== realpath($root)) {
+            (new PrivatePackages($directory))->removeDeploy();
 
-        foreach ($files as $file) {
-            if (! copy($file, "{$directory}/" . basename($file))) {
-                throw new DeployException('Nie udało się skopiować ' . basename($file) . " do przed-produkcji {$directory}.");
+            foreach ($files as $file) {
+                if (! copy($file, "{$directory}/" . basename($file))) {
+                    throw new DeployException('Nie udało się skopiować ' . basename($file) . " do przed-produkcji {$directory}.");
+                }
             }
         }
 

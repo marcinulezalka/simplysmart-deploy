@@ -10,6 +10,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersje: [SemVe
   uruchomieniu `composer private:install`, nie tylko przy pierwszym — inaczej po zwykłym `composer update`
   (podbijającym wersje w `composer.lock`) kolejne `private:install` cofało zainstalowane w `vendor/` wersje paczek
   publicznych do stanu sprzed tego `update`, mimo że `composer.lock` już pokazywał nowe wersje.
+- `DeployCommand::preproduction()`: gdy `PREPRODUCTION_PATH` wskazuje ten sam katalog, z którego uruchomiono
+  `vendor/bin/deploy`, polecenie kasowało tam manifest wdrożeniowy (`removeDeploy()`) tuż po tym, jak sam go zbudował
+  w tym samym katalogu, i zaraz potem próbowało skopiować go samego na siebie — `copy()` kończyło się błędem
+  „No such file or directory”, bo plik źródłowy już nie istniał. Ten przypadek jest teraz rozpoznawany (porównanie
+  `realpath()`) i kopiowanie/kasowanie manifestu jest wtedy pomijane, bo już leży we właściwym miejscu.
 
 ### Added
 
@@ -18,3 +23,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersje: [SemVe
   `Deployment\*`, `src/resources/deploy/remote.sh`), paczki prywatne i manifest wdrożeniowy
   (`vendor/bin/composer-private`, `PrivatePackages\*`) oraz bramki paczek projektu (`vendor/bin/package-check`,
   `Checks\*`). W pełni wolny od Laravela i od innych paczek simplysmart (`"require": {"php": "^8.4"}`).
+- Wzory `deploy-vendor.env.local.example` i `deploy-vendor.env.production.example` obok dotychczasowego
+  `deploy-vendor.env.example` — komplet trzech plików do skopiowania przy konfigurowaniu wdrożenia nowego projektu
+  (`<projekt>.env`, `<projekt>.env.local`, `<projekt>.env.production`), z uwagami do kluczy specyficznych dla
+  wdrożenia (`APP_KEY`, `POLYGON_HMAC_KEY`, `QUEUE_CONNECTION`, `SESSION_ENCRYPT`…). `deploy-vendor.env.example`
+  dostał też wyraźne ostrzeżenie, że `PREPRODUCTION_PATH` musi być innym katalogiem niż ten, z którego uruchamia się
+  `vendor/bin/deploy`.

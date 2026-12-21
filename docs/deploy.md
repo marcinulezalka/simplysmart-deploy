@@ -62,14 +62,14 @@ wyeksportowanego artefaktu pokaże zastępczy komunikat zamiast treści (analogi
 ## Struktura
 
 - `bin/`: punkty wejścia (`deploy`, `package-check`, `version-release`) i wspólny `autoload.php`, który bierze autoloader Composera projektu.
-- `src/app/Deploy/Console/`: wspólna warstwa poleceń (`Output`, `CommandLine`, `Confirmation`, `ExitCode`).
-- `src/app/Deploy/Release/`: wydania (`Changelog`, `ReleaseBump`, `SemanticVersion`, `ReleasePlanner`…).
-- `src/app/Deploy/Checks/`: bramki paczek projektu (`PackageCheckCommand`, `InstalledPackages`).
-- `src/app/Deploy/Deployment/`: wdrożenia (`DeployCommand`, `DeployOptions`, `ProjectConfig`, `RemoteScript`, `RepositoryCheck`…).
-- `src/app/Deploy/PrivatePackages/`: paczki prywatne i manifest wdrożeniowy (`PrivatePackages`, `DeployLock`, `DeployManifest`, `PathRepositories`, `GitRepositorySource`…).
-- `src/app/Deploy/Process/`: uruchamianie procesów (`ProcessRunner`, `SystemProcessRunner`).
+- `src/app/Console/`: wspólna warstwa poleceń (`Output`, `CommandLine`, `Confirmation`, `ExitCode`).
+- `src/app/Release/`: wydania (`Changelog`, `ReleaseBump`, `SemanticVersion`, `ReleasePlanner`…).
+- `src/app/Checks/`: bramki paczek projektu (`PackageCheckCommand`, `InstalledPackages`).
+- `src/app/Deployment/`: wdrożenia (`DeployCommand`, `DeployOptions`, `ProjectConfig`, `RemoteScript`, `RepositoryCheck`…).
+- `src/app/PrivatePackages/`: paczki prywatne i manifest wdrożeniowy (`PrivatePackages`, `DeployLock`, `DeployManifest`, `PathRepositories`, `GitRepositorySource`…).
+- `src/app/Process/`: uruchamianie procesów (`ProcessRunner`, `SystemProcessRunner`).
 - `src/resources/deploy/remote.sh`: część serwerowa, uruchamiana przez `bash -s` lokalnie (przed-produkcja) i przez `ssh` (produkcja).
-- `src/resources/deploy/deploy-vendor.env.example`: wzór konfiguracji projektu.
+- `src/resources/deploy/deploy-vendor.env.example`, `deploy-vendor.env.local.example`, `deploy-vendor.env.production.example`: wzory trzech plików konfiguracji nowego projektu (`<projekt>.env`, `<projekt>.env.local`, `<projekt>.env.production`).
 
 ## Wdrożenie (`vendor/bin/deploy`)
 
@@ -124,7 +124,7 @@ wdrożeniu (także bez pliku projektu), więc nowe uprawnienia i role z plików 
 jest idempotentna — tworzy tylko brakujące uprawnienia, role i konta, a istniejącym kontom niczego nie odbiera. Słowników
 deploy nie seeduje (pierwsza instalacja: `php artisan db:seed --force`).
 
-Błąd przed-produkcji zatrzymuje wdrożenie. Na serwerze musi istnieć klon repozytorium z `.env.production`, który skrypt kopiuje jako `.env` (APP_KEY serwera zostaje, gdy plik go nie podaje). Konfiguracja projektu (ignorowana przez git, wzór `src/resources/deploy/deploy-vendor.env.example`) leży **w tej paczce**, scentralizowana dla całego środowiska simplysmart (`infrastructure/deploy/vendors/`, `ProjectConfig::vendorsDirectory()`) — nie w repozytorium wdrażanego projektu. Ten sam katalog widzi `vendor/bin/deploy` uruchomiony z dowolnego projektu, dzięki repozytorium `path` z `"symlink": true`. Jeden z trzech układów, sprawdzanych w tej kolejności, a plik instalacji `<projekt>.json` deploy bierze z tego samego katalogu co `.env`:
+Błąd przed-produkcji zatrzymuje wdrożenie. Na serwerze musi istnieć klon repozytorium z `.env.production`, który skrypt kopiuje jako `.env` (APP_KEY serwera zostaje, gdy plik go nie podaje). Konfiguracja projektu (ignorowana przez git, wzory `src/resources/deploy/deploy-vendor.env.example`, `deploy-vendor.env.local.example` i `deploy-vendor.env.production.example` — nowy projekt kopiuje wszystkie trzy i dostosowuje) leży **w tej paczce**, scentralizowana dla całego środowiska simplysmart (`infrastructure/deploy/vendors/`, `ProjectConfig::vendorsDirectory()`) — nie w repozytorium wdrażanego projektu. Ten sam katalog widzi `vendor/bin/deploy` uruchomiony z dowolnego projektu, dzięki repozytorium `path` z `"symlink": true`. Jeden z trzech układów, sprawdzanych w tej kolejności, a plik instalacji `<projekt>.json` deploy bierze z tego samego katalogu co `.env`:
 
 - katalog projektu: `infrastructure/deploy/vendors/<projekt>/<projekt>.env` (i `<projekt>.json`); w katalogu mogą leżeć inne pliki projektu, deploy ich nie wysyła;
 - układ płaski: `infrastructure/deploy/vendors/<projekt>.env` (i `<projekt>.json`);

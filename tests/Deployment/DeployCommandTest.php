@@ -205,6 +205,21 @@ final class DeployCommandTest extends TestCase
     }
 
     #[Test]
+    public function a_preproduction_path_equal_to_the_project_root_keeps_the_manifest(): void
+    {
+        $this->withPathPackage();
+        mkdir("{$this->root}/.git");
+        file_put_contents("{$this->root}/artisan", '');
+        file_put_contents($this->vendors . '/shop.env', "PREPRODUCTION_PATH={$this->root}\nDEPLOY_SSH=shop@prod\nDEPLOY_PATH=~/shop.pl\n");
+
+        [$exitCode, , $stderr] = $this->deploy(['shop', '--no-production']);
+
+        $this->assertSame(ExitCode::SUCCESS, $exitCode, $stderr);
+        $this->assertFileExists("{$this->root}/composer.deploy.json");
+        $this->assertFileExists("{$this->root}/composer.deploy.lock");
+    }
+
+    #[Test]
     public function with_push_pushes_unpushed_path_packages_before_the_project(): void
     {
         $this->withPathPackage();
