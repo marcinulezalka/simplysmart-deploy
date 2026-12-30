@@ -108,7 +108,10 @@ final readonly class DeployManifest
         foreach ($packages as $name => $directory) {
             $url = $this->repositories->originUrl($directory)
                 ?? throw new PrivatePackagesException("Paczka {$name} ({$directory}) nie ma repozytorium git z origin.");
-            $repositories[] = (object) ['type' => self::VCS_TYPE, 'url' => $url];
+            // `no-api`: Composer bierze paczkę przez `git clone` (działa z samym dostępem SSH do origin, jak
+            // `git push`/`pull`), zamiast przez REST API GitHuba (zipball repozytorium prywatnego wymaga osobnego,
+            // poprawnie uprawnionego tokenu OAuth — jego brak albo zbyt wąski zakres kończy się 404, nie 401/403).
+            $repositories[] = (object) ['type' => self::VCS_TYPE, 'url' => $url, 'no-api' => true];
         }
 
         $manifest->require = $require;

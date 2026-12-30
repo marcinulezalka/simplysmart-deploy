@@ -23,6 +23,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersje: [SemVe
   `chmod` jest teraz tylko ostrzeżeniem (plik zostaje z uprawnieniami, jakie już miał), nie przerywa wdrożenia.
   `remote.sh` miał ten sam problem w dwóch miejscach (`chmod 600` na `.env.production` i na pliku instalacji) —
   `set -euo pipefail` przerywał cały skrypt na tym samym „Operation not permitted”; teraz to też tylko ostrzeżenie.
+- `DeployManifest::manifest()`: repozytoria VCS paczek z katalogów `path` dostają teraz `"no-api": true`, więc
+  Composer na serwerze i w przed-produkcji pobiera je przez `git clone` (działa z samym dostępem SSH do `origin`,
+  tak jak `git push`/`pull`), zamiast przez REST API GitHuba — zipball repozytorium prywatnego wymagał osobnego,
+  poprawnie uprawnionego tokenu OAuth (`composer config -g github-oauth.github.com`); jego brak albo zbyt wąski
+  zakres kończył się 404 („Not Found”, nie 401/403, jak GitHub zwykł odpowiadać na brak dostępu do prywatnego repo)
+  i zatrzymywał całe wdrożenie, mimo że to samo repozytorium było już dostępne przez SSH.
 
 ### Added
 

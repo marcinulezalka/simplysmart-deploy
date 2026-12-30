@@ -159,8 +159,8 @@ final class PrivatePackagesCommandTest extends TestCase
         $this->assertSame(['php' => '^8.4', 'acme/core' => '@dev', 'acme/secret' => '@dev'], $manifest['require']);
         $this->assertSame([
             ['type' => 'composer', 'url' => 'https://repo.example.test'],
-            ['type' => 'vcs', 'url' => 'https://example.test/acme/secret.git'],
-            ['type' => 'vcs', 'url' => 'https://example.test/acme/secret.git'],
+            ['type' => 'vcs', 'url' => 'https://example.test/acme/secret.git', 'no-api' => true],
+            ['type' => 'vcs', 'url' => 'https://example.test/acme/secret.git', 'no-api' => true],
         ], $manifest['repositories']);
         $this->assertFileEquals("{$this->root}/composer.lock", "{$this->root}/composer.deploy.lock");
         $this->assertStringNotContainsString('acme/secret', (string) file_get_contents("{$this->root}/composer.json"));
