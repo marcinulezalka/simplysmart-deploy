@@ -20,6 +20,7 @@ use Simplysmart\Deploy\Deployment\DeployCommand;
 use Simplysmart\Deploy\Deployment\DeployException;
 use Simplysmart\Deploy\Deployment\RemoteScript;
 use Simplysmart\Deploy\Deployment\RepositoryCheck;
+use Simplysmart\Deploy\Deployment\StalePathInstalls;
 use Simplysmart\Deploy\PrivatePackages\ComposerUpdate;
 use Simplysmart\Deploy\PrivatePackages\DeployLock;
 use Simplysmart\Deploy\PrivatePackages\GitRepositorySource;
@@ -37,6 +38,7 @@ try {
         RemoteScript::fromFile(),
         TerminalConfirmation::standard($output),
         new DeployLock(new ComposerUpdate($processes), new GitRepositorySource($processes)),
+        new StalePathInstalls(),
     );
 } catch (DeployException $exception) {
     $output->error($exception->getMessage());

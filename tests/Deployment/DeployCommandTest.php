@@ -17,6 +17,7 @@ use Simplysmart\Deploy\Console\ExitCode;
 use Simplysmart\Deploy\Deployment\DeployCommand;
 use Simplysmart\Deploy\Deployment\RemoteScript;
 use Simplysmart\Deploy\Deployment\RepositoryCheck;
+use Simplysmart\Deploy\Deployment\StalePathInstalls;
 use Simplysmart\Deploy\PrivatePackages\ComposerUpdate;
 use Simplysmart\Deploy\PrivatePackages\DeployLock;
 use Simplysmart\Deploy\PrivatePackages\GitRepositorySource;
@@ -519,6 +520,7 @@ final class DeployCommandTest extends TestCase
             new RemoteScript("echo remote\n"),
             $this->confirmation,
             new DeployLock(new ComposerUpdate($this->processes), new GitRepositorySource($this->processes)),
+            new StalePathInstalls(),
         );
 
         $exitCode = $command->run(["--root={$this->root}", ...$arguments], '/nonexistent', $buffer->output);

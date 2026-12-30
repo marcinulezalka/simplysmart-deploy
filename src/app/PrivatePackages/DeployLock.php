@@ -47,6 +47,22 @@ final readonly class DeployLock
     }
 
     /**
+     * Pełne nazwy paczek z repozytoriów path wymagane przez projekt, które manifest wdrożeniowy przypina do
+     * commitów z repozytoriów zdalnych (`DeployCommand::preproduction()` → `StalePathInstalls`).
+     *
+     * @param  list<string>  $without  Paczki pominięte we wdrożeniu (pełne nazwy, `DEPLOY_WITHOUT`).
+     * @return list<string>
+     *
+     * @throws PrivatePackagesException Gdy lista paczek albo manifest jest nieczytelny.
+     */
+    public function packageNames(PrivatePackages $private, array $without = []): array
+    {
+        $deploy = new DeployManifest($private->root(), $this->repositories);
+
+        return array_keys($deploy->packages($private->packages(), $without));
+    }
+
+    /**
      * Wypycha paczki z repozytoriów path wymagane przez projekt, które mają commity niewypchnięte do `origin`, zanim
      * manifest wdrożeniowy przypnie je do commitów z repozytoriów zdalnych.
      *

@@ -34,6 +34,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersje: [SemVe
   zipball (ten sam problem z tokenem) nadal zatrzymywał instalację. `preferSourceForPackages()` wymusza teraz
   `"config": {"preferred-install": {"<paczka>": "source", ...}}` dla paczek z repozytoriów `path`, więc Composer
   w ogóle nie próbuje zipballa dla nich — od razu `git clone` przez SSH.
+- Nawet z `no-api` i `preferred-install: source` Composer dalej próbował zipballa dla paczki, która w katalogu
+  przed-produkcji była już zainstalowana przez repozytorium `path` (symlink) — `DownloadManager::getAvailableSources()`
+  ustawia na pierwszym miejscu `installationSource` poprzednio zainstalowanej paczki, jeśli jest wśród dostępnych
+  źródeł, ignorując przy tym `preferred-install` całkowicie; paczka z repozytorium `path` ma ten `installationSource`
+  zapisany jako `dist`, więc aktualizacja do manifestu wdrożeniowego (repozytorium `vcs`) nadal zaczynała od zipballa.
+  Nowa klasa `StalePathInstalls`, wywoływana w `DeployCommand::preproduction()` tuż przed uruchomieniem `remote.sh`,
+  usuwa z `vendor/composer/installed.json` i z `vendor/` (dowiązania symboliczne) wpisy paczek z repozytoriów `path`
+  w manifeście, żeby Composer traktował ich instalację z manifestu jako świeżą, bez poprzedniego `installationSource`.
 
 ### Added
 

@@ -48,6 +48,7 @@ final readonly class DeployCommand
         private RemoteScript $script,
         private Confirmation $confirmation,
         private DeployLock $deployLock,
+        private StalePathInstalls $stalePathInstalls,
     ) {}
 
     /**
@@ -114,7 +115,8 @@ final readonly class DeployCommand
         $installSource = $project->installSource();
         $installTarget = $installSource === null ? null : $project->installTarget();
         $artisan = self::artisan($project, $options->root);
-        $preproduction = $this->preproduction($project, $private->root(), $files, $manifest, $installSource, $options->fresh, $artisan, $output);
+        $packages = $this->deployLock->packageNames($private, $project->without);
+        $preproduction = $this->preproduction($project, $private->root(), $files, $manifest, $installSource, $options->fresh, $artisan, $packages, $output);
 
         if ($preproduction !== ExitCode::SUCCESS) {
             return $preproduction;
@@ -174,12 +176,14 @@ final readonly class DeployCommand
      * @param  string|null  $installSource  Plik instalacji projektu; null — bez pliku.
      * @param  bool  $fresh  Baza od nowa (`migrate:fresh` + `db:seed`) zamiast migracji.
      * @param  list<string>  $artisan  Publikacje paczek projektu (polecenia artisana).
+     * @param  list<string>  $packages  Paczki z repozytoriów `path` w manifeście (`StalePathInstalls`).
      *
-     * @throws DeployException Gdy katalog nie jest klonem projektu albo manifestu nie da się skopiować.
+     * @throws DeployException Gdy katalog nie jest klonem projektu albo manifestu nie da się skopiować, albo gdy
+     *                         `StalePathInstalls` znajdzie w przed-produkcji instalację, której nie może skasować.
      * @throws ProcessException Gdy basha nie da się uruchomić.
      * @throws PrivatePackagesException Gdy starego manifestu nie da się usunąć.
      */
-    private function preproduction(ProjectConfig $project, string $root, array $files, ?string $manifest, ?string $installSource, bool $fresh, array $artisan, Output $output): int
+    private function preproduction(ProjectConfig $project, string $root, array $files, ?string $manifest, ?string $installSource, bool $fresh, array $artisan, array $packages, Output $output): int
     {
         $directory = $project->preproductionPath;
 
@@ -196,6 +200,8 @@ final readonly class DeployCommand
                 }
             }
         }
+
+        $this->stalePathInstalls->remove($directory, $packages);
 
         if ($installSource !== null) {
             $this->copyInstallFile($installSource, "{$directory}/{$project->installTarget()}", $output);
