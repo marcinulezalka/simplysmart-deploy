@@ -41,6 +41,7 @@ reload="${DEPLOY_RELOAD:-}"
 
 fail() { echo "BŁĄD: $*" >&2; exit 1; }
 step() { echo "--> $*"; }
+warn() { echo "UWAGA: $*" >&2; }
 
 command -v "$php_bin" >/dev/null || fail "Brak $php_bin. Ustaw DEPLOY_PHP na polecenie PHP 8.4 na serwerze."
 "$php_bin" -r 'exit(PHP_VERSION_ID >= 80400 ? 0 : 1);' || fail "$php_bin to nie PHP 8.4 ($("$php_bin" -r 'echo PHP_VERSION;'))."
@@ -68,8 +69,10 @@ fi
 step "$("${composer[@]}" --version --no-ansi 2>/dev/null | head -n1)"
 
 rm -f .env.deploy
-# Wzorzec środowiska zawiera sekrety: tylko dla właściciela, niezależnie od uprawnień, z jakimi przyszedł.
-[[ -f .env.production ]] && chmod 600 .env.production
+# Wzorzec środowiska zawiera sekrety: tylko dla właściciela, niezależnie od uprawnień, z jakimi przyszedł. Gdy plik
+# ma innego właściciela (np. użytkownika serwera WWW, a wdrożenie uruchamia inne konto), chmod nie może się udać
+# niezależnie od uprawnień grupy — to tylko ostrzeżenie, nie przerywa wdrożenia.
+[[ -f .env.production ]] && { chmod 600 .env.production || warn "Nie udało się ograniczyć uprawnień .env.production do właściciela — zostają uprawnienia, jakie plik już miał."; }
 if [[ "$keep_env" == 1 ]]; then
     step "Przed-produkcja: .env zostaje bez zmian"
 elif [[ -f .env.production ]]; then
@@ -143,7 +146,7 @@ fi
 install_files="$({ grep -E '^POLYGON_INSTALL_FILES=' .env || true; } | tail -n1 | cut -d= -f2- | sed -E "s/^[\"']//; s/[\"']\s*$//")"
 if [[ -n "$install_file" ]]; then
     [[ -f "$install_file" ]] || fail "Brak $install_file — deploy nie przesłał pliku instalacji."
-    chmod 600 "$install_file"
+    chmod 600 "$install_file" || warn "Nie udało się ograniczyć uprawnień $install_file do właściciela — zostają uprawnienia, jakie plik już miał."
     case ",$install_files," in
         *",$install_file,"*) ;;
         *) install_files="${install_files:+$install_files,}$install_file" ;;

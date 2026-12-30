@@ -198,14 +198,14 @@ final readonly class DeployCommand
         }
 
         if ($installSource !== null) {
-            $this->copyInstallFile($installSource, "{$directory}/{$project->installTarget()}");
+            $this->copyInstallFile($installSource, "{$directory}/{$project->installTarget()}", $output);
         }
 
         $envSource = $project->preproductionEnvSource();
 
         if ($envSource !== null) {
             $output->line('==> Kopiuję środowisko przed-produkcji (' . basename($envSource) . ' → ' . RemoteScript::PRODUCTION_ENV . ')');
-            $this->copySecret($envSource, "{$directory}/" . RemoteScript::PRODUCTION_ENV, 'wzorca środowiska przed-produkcji');
+            $this->copySecret($envSource, "{$directory}/" . RemoteScript::PRODUCTION_ENV, 'wzorca środowiska przed-produkcji', $output);
         }
 
         return $this->runScript(
@@ -240,20 +240,29 @@ final readonly class DeployCommand
      *
      * @throws DeployException Gdy kopii nie da się zapisać.
      */
-    private function copyInstallFile(string $source, string $target): void
+    private function copyInstallFile(string $source, string $target, Output $output): void
     {
-        $this->copySecret($source, $target, 'pliku instalacji');
+        $this->copySecret($source, $target, 'pliku instalacji', $output);
     }
 
     /**
-     * Kopiuje plik z sekretami (plik instalacji, wzorzec środowiska) z uprawnieniami tylko dla właściciela.
+     * Kopiuje plik z sekretami (plik instalacji, wzorzec środowiska), docelowo z uprawnieniami tylko dla
+     * właściciela. Gdy plik już istnieje z innym właścicielem (katalog deweloperski, w którym pliki `.env`
+     * należą do użytkownika serwera WWW), `chmod` zawsze kończy się niepowodzeniem niezależnie od uprawnień
+     * grupy — to nie blokuje wdrożenia, tylko ostrzega, że uprawnienia pliku zostają takie, jakie już są.
+     *
+     * @throws DeployException Gdy kopii nie da się zapisać.
      */
-    private function copySecret(string $source, string $target, string $what): void
+    private function copySecret(string $source, string $target, string $what, Output $output): void
     {
         $directory = dirname($target);
 
-        if ((! is_dir($directory) && ! mkdir($directory, 0o775, true)) || ! copy($source, $target) || ! chmod($target, 0o600)) {
+        if ((! is_dir($directory) && ! mkdir($directory, 0o775, true)) || ! copy($source, $target)) {
             throw new DeployException("Nie udało się skopiować {$what} do {$target}.");
+        }
+
+        if (! @chmod($target, 0o600)) {
+            $output->error("Uwaga: nie udało się ograniczyć uprawnień {$what} ({$target}) do właściciela — zostają uprawnienia, jakie plik już miał.");
         }
     }
 

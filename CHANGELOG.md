@@ -15,6 +15,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersje: [SemVe
   w tym samym katalogu, i zaraz potem próbowało skopiować go samego na siebie — `copy()` kończyło się błędem
   „No such file or directory”, bo plik źródłowy już nie istniał. Ten przypadek jest teraz rozpoznawany (porównanie
   `realpath()`) i kopiowanie/kasowanie manifestu jest wtedy pomijane, bo już leży we właściwym miejscu.
+- `DeployCommand::copySecret()`: gdy plik instalacji albo wzorzec środowiska przed-produkcji już istnieje z innym
+  właścicielem (katalog deweloperski, w którym `.env` i pliki instalacji należą do użytkownika serwera WWW, a
+  wdrożenie uruchamia inny użytkownik, choćby z pełnym dostępem przez grupę), `chmod()` do uprawnień tylko dla
+  właściciela zawsze kończył się „Operation not permitted” — to systemowe ograniczenie `chmod`, nieobchodzone żadną
+  kombinacją uprawnień grupy, i zatrzymywało całe wdrożenie mimo udanego skopiowania pliku. Taki brak uprawnień do
+  `chmod` jest teraz tylko ostrzeżeniem (plik zostaje z uprawnieniami, jakie już miał), nie przerywa wdrożenia.
+  `remote.sh` miał ten sam problem w dwóch miejscach (`chmod 600` na `.env.production` i na pliku instalacji) —
+  `set -euo pipefail` przerywał cały skrypt na tym samym „Operation not permitted”; teraz to też tylko ostrzeżenie.
 
 ### Added
 
