@@ -28,7 +28,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersje: [SemVe
   tak jak `git push`/`pull`), zamiast przez REST API GitHuba — zipball repozytorium prywatnego wymagał osobnego,
   poprawnie uprawnionego tokenu OAuth (`composer config -g github-oauth.github.com`); jego brak albo zbyt wąski
   zakres kończył się 404 („Not Found”, nie 401/403, jak GitHub zwykł odpowiadać na brak dostępu do prywatnego repo)
-  i zatrzymywał całe wdrożenie, mimo że to samo repozytorium było już dostępne przez SSH.
+  i zatrzymywał całe wdrożenie, mimo że to samo repozytorium było już dostępne przez SSH. Samo `no-api` nie
+  wystarczyło: Composer nadal najpierw próbuje zipball GitHuba jako `dist` (szybszy niż `git clone`), a Composer
+  2.10 wyłączył automatyczny powrót do `source` po nieudanym `dist` (deprecacja `source-fallback`) — nieudany
+  zipball (ten sam problem z tokenem) nadal zatrzymywał instalację. `preferSourceForPackages()` wymusza teraz
+  `"config": {"preferred-install": {"<paczka>": "source", ...}}` dla paczek z repozytoriów `path`, więc Composer
+  w ogóle nie próbuje zipballa dla nich — od razu `git clone` przez SSH.
 
 ### Added
 

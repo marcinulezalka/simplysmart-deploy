@@ -162,12 +162,47 @@ final class PrivatePackagesCommandTest extends TestCase
             ['type' => 'vcs', 'url' => 'https://example.test/acme/secret.git', 'no-api' => true],
             ['type' => 'vcs', 'url' => 'https://example.test/acme/secret.git', 'no-api' => true],
         ], $manifest['repositories']);
+        $config = $manifest['config'];
+        $this->assertIsArray($config);
+        $this->assertSame(
+            ['acme/core' => 'source', 'acme/secret' => 'source', '*' => 'dist'],
+            $config['preferred-install'],
+        );
         $this->assertFileEquals("{$this->root}/composer.lock", "{$this->root}/composer.deploy.lock");
         $this->assertStringNotContainsString('acme/secret', (string) file_get_contents("{$this->root}/composer.json"));
 
         $run = $this->processes->runs[0];
         $this->assertSame(['env', 'COMPOSER=composer.deploy.json'], array_slice($run['command'], 0, 2));
         $this->assertSame(['update', 'acme/core', 'acme/secret', '--no-install', '--no-scripts', '--no-interaction'], array_slice($run['command'], -6));
+    }
+
+    public function test_deploy_mode_keeps_the_projects_own_preferred_install_pattern_after_the_packages(): void
+    {
+        file_put_contents("{$this->root}/composer.json", <<<'JSON'
+            {
+                "name": "acme/app",
+                "require": {"php": "^8.4", "acme/core": "@dev"},
+                "repositories": [
+                    {"type": "path", "url": "packages/*/*", "options": {"symlink": true}}
+                ],
+                "config": {"preferred-install": {"acme/legacy": "source"}}
+            }
+            JSON);
+        mkdir("{$this->root}/packages/acme/core", recursive: true);
+        file_put_contents("{$this->root}/packages/acme/core/composer.json", '{"name": "acme/core"}');
+        $this->processes->captures = ['remote' => 'https://example.test/acme/core.git', 'rev-list' => '0'];
+
+        [$exitCode, $output] = $this->runCommand(['--deploy']);
+
+        $this->assertSame(ExitCode::SUCCESS, $exitCode, $output->stderr());
+        $manifest = json_decode((string) file_get_contents("{$this->root}/composer.deploy.json"), true);
+        $this->assertIsArray($manifest);
+        $config = $manifest['config'];
+        $this->assertIsArray($config);
+        $this->assertSame(
+            ['acme/core' => 'source', 'acme/legacy' => 'source'],
+            $config['preferred-install'],
+        );
     }
 
     public function test_deploy_mode_leaves_out_the_packages_given_with_without(): void
@@ -266,8 +301,7 @@ final class PrivatePackagesCommandTest extends TestCase
     }
 
     /**
-     * @param list<string> $arguments
-     *
+     * @param  list<string>  $arguments
      * @return array{int, OutputBuffer}
      */
     private function runCommand(array $arguments): array

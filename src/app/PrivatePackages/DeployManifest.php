@@ -114,10 +114,46 @@ final readonly class DeployManifest
             $repositories[] = (object) ['type' => self::VCS_TYPE, 'url' => $url, 'no-api' => true];
         }
 
+        if ($packages !== []) {
+            $manifest->config = $this->preferSourceForPackages($manifest->config ?? null, array_keys($packages));
+        }
+
         $manifest->require = $require;
         $manifest->repositories = $repositories;
 
         return json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
+    }
+
+    /**
+     * Wymusza instalację z `source` (`git clone`) dla paczek z repozytoriów `path`: domyślny `dist` próbuje
+     * najpierw zipball z REST API GitHuba (wymaga tokenu OAuth z dostępem do repozytorium prywatnego — jego brak
+     * albo zbyt wąski zakres kończy się 404), a odkąd Composer 2.10 wyłączył automatyczny powrót do `source` po
+     * nieudanym `dist` (deprecacja `source-fallback`), nieudany zipball zatrzymuje całą instalację. Reguły tych
+     * paczek idą przed istniejącymi (`preferred-install` dopasowuje od góry, pierwsze trafienie wygrywa), żeby nie
+     * nadpisać ich nawzajem, gdy projekt już ma własny wzorzec.
+     *
+     * @param  mixed  $existingConfig  Pole `config` z `composer.json` projektu: `null` albo obiekt.
+     * @param  list<string>  $packages  Pełne nazwy paczek z repozytoriów `path`.
+     *
+     * @throws PrivatePackagesException Gdy `config` projektu nie jest obiektem.
+     */
+    private function preferSourceForPackages(mixed $existingConfig, array $packages): object
+    {
+        if ($existingConfig !== null && ! $existingConfig instanceof stdClass) {
+            throw new PrivatePackagesException('Pole "config" w ' . PrivatePackages::PUBLIC_MANIFEST . ' musi być obiektem.');
+        }
+
+        $config = $existingConfig ?? new stdClass();
+        $preferred = $config->{'preferred-install'} ?? 'dist';
+        $rules = array_fill_keys($packages, 'source');
+
+        foreach (is_object($preferred) ? get_object_vars($preferred) : ['*' => $preferred] as $pattern => $preference) {
+            $rules[$pattern] ??= $preference;
+        }
+
+        $config->{'preferred-install'} = (object) $rules;
+
+        return $config;
     }
 
     /**
